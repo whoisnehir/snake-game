@@ -1,216 +1,167 @@
-\# Arduino Snake — 8x8 LED Matrix
+<div align="center">
 
+# 🐍 Arduino Snake
 
+**The classic Snake game on an 8x8 LED matrix — driven directly from the Arduino pins, without a driver chip.**
 
-The classic Snake game running on an Arduino Uno, displayed on a bare 8x8 LED matrix and controlled with an analog joystick.
+![Arduino](https://img.shields.io/badge/Arduino-Uno_R3-00878F?style=for-the-badge&logo=arduino&logoColor=white)
+![C++](https://img.shields.io/badge/C++-Arduino_framework-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+![Libraries](https://img.shields.io/badge/external_libraries-none-success?style=for-the-badge)
 
+<!-- Demo video (snake-demo.mp4) goes here -->
 
+[![Watch the demo on YouTube](https://img.youtube.com/vi/4C6iMZ5zJV4/maxresdefault.jpg)](https://youtu.be/4C6iMZ5zJV4)
 
-The matrix is driven \*\*directly from the Arduino pins, without a driver chip\*\* (no MAX7219). The image is drawn with software multiplexing, lighting one LED at a time fast enough for the eye to see the full picture.
+▶️ **[Watch the full demo on YouTube](https://youtu.be/4C6iMZ5zJV4)**
 
+</div>
 
+---
 
-<!-- Demo video / GIF goes here -->
+## ✨ Highlights
 
+- **No driver chip** — all 16 matrix lines are controlled directly by the Arduino
+- **Software multiplexing** — one LED is lit at a time, hundreds of times per second, so the eye sees the full picture
+- **Safe current per pin** — lighting a single LED at a time keeps every pin at ≈ 13.6 mA
+- **State machine** game logic — `WAITING` → `PLAYING` → `GAME_OVER`
+- **Non-blocking loop** — timing with `millis()`, no `delay()` while playing
+- Blinking food, a snake that grows and speeds up, blinking game-over screen
 
+## 🎮 How to Play
 
-\## Features
+|               |                                                          |
+| ------------- | -------------------------------------------------------- |
+| **Start**     | Move the joystick                                        |
+| **Steer**     | Push the joystick up, down, left or right                |
+| **Eat**       | Reach the blinking dot — the snake grows and gets faster |
+| **Game over** | Hitting a wall or the snake's own body makes it blink    |
+| **Restart**   | Move the joystick again after the blinking starts        |
 
+## 🧰 Hardware
 
+| Component                                                                  | Qty |
+| -------------------------------------------------------------------------- | :-: |
+| Arduino Uno R3 (or compatible)                                             |  1  |
+| 8x8 red LED matrix, common cathode, 16 pins (1088AS type, no driver board) |  1  |
+| Analog joystick module                                                     |  1  |
+| 220 Ω resistor                                                             |  8  |
+| Breadboard                                                                 |  1  |
+| Male-to-male and male-to-female jumper wires                               | ~30 |
 
-\- Snake moves on its own; the joystick changes its direction
+## 🔧 How It Works
 
-\- Blinking food, placed at a random free position
+### The matrix
 
-\- The snake grows with every piece of food and speeds up as it gets longer
+The matrix has 64 LEDs but only 16 pins: each LED sits where one of the **8 row lines** (anodes) meets one of the **8 column lines** (cathodes).
 
-\- Game over on hitting a wall or the snake's own body, shown by a blinking snake
+| Row  | Column |  LED  |
+| :--: | :----: | :---: |
+| HIGH |  LOW   | 💡 on |
+| HIGH |  HIGH  |  off  |
+| LOW  |  any   |  off  |
 
-\- Restart by moving the joystick
+### Multiplexing
 
-\- Non-blocking game loop based on `millis()` — no `delay()` while playing
+The picture is kept in a frame buffer, `bool frame[8][8]`. On every pass of `loop()`, each marked LED is switched on for 300 µs and then off again, one after another. Only one LED is ever on, but the image is redrawn so often that the eye sees all of them at once.
 
-\- No external libraries
-
-
-
-\## Hardware
-
-
-
-| Component | Quantity |
-
-|---|---|
-
-| Arduino Uno R3 (or compatible) | 1 |
-
-| 8x8 red LED matrix, common cathode, 16 pins (1088AS type, no driver board) | 1 |
-
-| Analog joystick module (VRx, VRy, SW) | 1 |
-
-| 220 Ω resistor | 8 |
-
-| Breadboard | 1 |
-
-| Male-to-male and male-to-female jumper wires | \~30 |
-
-| USB cable | 1 |
-
-
-
-\## Wiring
-
-
-
-\### Matrix rows (no resistor)
-
-
-
-| Row | Matrix pin | Arduino pin |
-
-|---|---|---|
-
-| R1 | top 5 | D2 |
-
-| R2 | top 2 | D3 |
-
-| R3 | top 7 | D4 |
-
-| R4 | top 1 | D5 |
-
-| R5 | bottom 5 | D6 |
-
-| R6 | top 8 | D7 |
-
-| R7 | bottom 3 | D8 |
-
-| R8 | bottom 8 | D9 |
-
-
-
-\### Matrix columns (each through a 220 Ω resistor)
-
-
-
-| Column | Matrix pin | Arduino pin |
-
-|---|---|---|
-
-| C1 | bottom 1 | D10 |
-
-| C2 | bottom 2 | D11 |
-
-| C3 | bottom 6 | D12 |
-
-| C4 | top 6 | D13 |
-
-| C5 | bottom 7 | A2 |
-
-| C6 | top 4 | A3 |
-
-| C7 | top 3 | A4 |
-
-| C8 | bottom 4 | A5 |
-
-
-
-Matrix pins are numbered \*\*1 to 8 from left to right, with the matrix facing up\*\* (LEDs toward you).
-
-
-
-\### Joystick
-
-
-
-| Joystick pin | Arduino pin |
-
-|---|---|
-
-| GND | GND |
-
-| +5V | 5V |
-
-| VRx | A0 |
-
-| VRy | A1 |
-
-| SW | not connected |
-
-
-
-\## Getting Started
-
-
-
-1\. Wire the circuit as described above.
-
-2\. Open `snake/snake.ino` in the Arduino IDE.
-
-3\. Select \*\*Tools → Board → Arduino Uno\*\* and the correct port under \*\*Tools → Port\*\*.
-
-4\. Click \*\*Upload\*\*.
-
-
-
-\## How to Play
-
-
-
-1\. After power-up, a 3-dot snake waits on the screen.
-
-2\. Move the joystick to start. The blinking dot is the food.
-
-3\. Steer the snake to eat the food and grow.
-
-4\. Hitting a wall or the snake's own body ends the game.
-
-5\. After the snake stops blinking, move the joystick to start again.
-
-
-
-\## Project Structure
-
-
+### Why one LED at a time?
 
 ```
+I = (5 V − 2 V) / 220 Ω ≈ 13.6 mA per LED
+```
 
+Lighting a full row at once would put up to 8 × 13.6 mA ≈ **109 mA** through a single pin, far above the ATmega328P's 40 mA absolute maximum. One LED at a time keeps every pin at ≈ 13.6 mA.
+
+### Game states
+
+```mermaid
+stateDiagram-v2
+    [*] --> WAITING
+    WAITING --> PLAYING: joystick moved
+    PLAYING --> GAME_OVER: wall or body hit
+    GAME_OVER --> WAITING: joystick moved (after 1 s)
+```
+
+## 🔌 Wiring
+
+### Matrix pinout
+
+The matrix has no pin markings, so the pinout was identified by testing each pin pair. Pins are numbered **1–8 from left to right, with the LEDs facing you**.
+
+| Pin        |  1  |  2  |  3  |  4  |  5  |  6  |  7  |  8  |
+| ---------- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
+| **Top**    | R4  | R2  | C7  | C6  | R1  | C4  | R3  | R6  |
+| **Bottom** | C1  | C2  | R7  | C8  | R5  | C3  | C5  | R8  |
+
+`R` = row (anode) · `C` = column (cathode)
+
+### Connections
+
+<table>
+<tr>
+<th>Rows — direct</th>
+<th>Columns — through 220 Ω</th>
+<th>Joystick</th>
+</tr>
+<tr>
+<td valign="top">
+
+| Row | Arduino |
+| :-: | :-----: |
+| R1  |   D2    |
+| R2  |   D3    |
+| R3  |   D4    |
+| R4  |   D5    |
+| R5  |   D6    |
+| R6  |   D7    |
+| R7  |   D8    |
+| R8  |   D9    |
+
+</td>
+<td valign="top">
+
+| Column | Arduino |
+| :----: | :-----: |
+|   C1   |   D10   |
+|   C2   |   D11   |
+|   C3   |   D12   |
+|   C4   |   D13   |
+|   C5   |   A2    |
+|   C6   |   A3    |
+|   C7   |   A4    |
+|   C8   |   A5    |
+
+</td>
+<td valign="top">
+
+| Joystick | Arduino |
+| :------: | :-----: |
+|   GND    |   GND   |
+|   +5V    |   5V    |
+|   VRx    |   A0    |
+|   VRy    |   A1    |
+|    SW    |    —    |
+
+</td>
+</tr>
+</table>
+
+> **Pin budget:** the matrix needs 16 pins and the joystick axes 2, which uses every free pin on the Uno (D0 and D1 are reserved for USB serial). The joystick button is left unconnected; the game restarts on a joystick movement instead.
+
+## Getting Started
+
+1. Wire the circuit as shown above.
+2. Open `snake_game/snake_game.ino` in the [Arduino IDE](https://www.arduino.cc/en/software).
+3. Select **Tools → Board → Arduino Uno** and the board's port under **Tools → Port**.
+4. Click **Upload**.
+
+> If the snake moves the wrong way, swap `UP`/`DOWN` or `LEFT`/`RIGHT` in `readJoystick()` — the direction mapping depends on how the joystick is held relative to the matrix.
+
+## 📁 Project Structure
+
+```
 .
-
-├── snake/
-
-│   └── snake.ino          # Game source code
-
-├── docs/
-
-│   └── DOCUMENTATION.md   # Detailed technical documentation
-
+├── snake_game/
+│   └── snake_game.ino   # Game source code
 └── README.md
-
 ```
-
-
-
-\## How It Works
-
-
-
-\- \*\*Display:\*\* a frame buffer (`bool frame\[8]\[8]`) holds the picture. Every pass of `loop()` lights each marked LED for 300 µs, one at a time — software multiplexing.
-
-\- \*\*Game logic:\*\* a state machine with three states — `WAITING`, `PLAYING`, `GAME\_OVER`.
-
-\- \*\*Timing:\*\* the snake moves only when enough time has passed since its last move (`millis()`), so the display and joystick keep running between moves.
-
-
-
-The full explanation — matrix pinout identification, current calculations, multiplexing and game algorithms — is in \[docs/DOCUMENTATION.md](docs/DOCUMENTATION.md).
-
-
-
-\## Technologies
-
-
-
-\- C++ (Arduino framework)
-
-\- Arduino IDE
-
